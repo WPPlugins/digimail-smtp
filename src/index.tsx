@@ -11,6 +11,7 @@ import { Entries } from './Entries';
 import { TestSend } from './TestSend';
 import { Settings } from './Settings';
 import { Tools } from './Tools';
+import { Design } from './Design';
 import { Badge, Button, Icon, Notice, ToastProvider, useToast } from './ui';
 import './style.css';
 
@@ -25,6 +26,7 @@ const TABS = [
 	{ key: 'logs', label: __( 'Email log', 'digimail-smtp' ), icon: 'list' },
 	{ key: 'contacts', label: __( 'Customers', 'digimail-smtp' ), icon: 'users' },
 	{ key: 'test', label: __( 'Test email', 'digimail-smtp' ), icon: 'send' },
+	{ key: 'design', label: __( 'Email design', 'digimail-smtp' ), icon: 'palette' },
 	{ key: 'settings', label: __( 'Settings', 'digimail-smtp' ), icon: 'settings' },
 	{ key: 'tools', label: __( 'Tools', 'digimail-smtp' ), icon: 'tools' },
 ];
@@ -124,6 +126,7 @@ function App() {
 				{ tab === 'logs' && <Logs reload={ () => load() } /> }
 				{ tab === 'contacts' && <Entries state={ state } go={ go } /> }
 				{ tab === 'test' && <TestSend state={ state } go={ go } /> }
+				{ tab === 'design' && <Design /> }
 				{ tab === 'settings' && <Settings state={ state } setState={ setState } /> }
 				{ tab === 'tools' && <Tools state={ state } setState={ setState } /> }
 			</main>

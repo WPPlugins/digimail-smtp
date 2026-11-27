@@ -163,6 +163,14 @@ export function Icon( { name, size = 18 }: { name: string; size?: number } ) {
 		),
 		bell: <path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />,
 		download: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />,
+		palette: (
+			<>
+				<path d="M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3.5-4 3.5h-1.6a1.9 1.9 0 0 0-1.4 3.2A2 2 0 0 1 13.6 22z" />
+				<circle cx="7.5" cy="10.5" r="1" fill="currentColor" />
+				<circle cx="11" cy="6.5" r="1" fill="currentColor" />
+				<circle cx="16" cy="8" r="1" fill="currentColor" />
+			</>
+		),
 	};
 	return (
 		<svg className="dms-icon" width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

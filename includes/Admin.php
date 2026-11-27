@@ -104,6 +104,7 @@ final class Admin {
 			'dependencies' => array( 'wp-element', 'wp-api-fetch', 'wp-i18n' ),
 			'version'      => DIGIMAIL_SMTP_VERSION,
 		);
+		wp_enqueue_media();
 		wp_enqueue_script( 'digimail-smtp', DIGIMAIL_SMTP_URL . 'build/index.js', $asset['dependencies'], $asset['version'], true );
 		wp_enqueue_style( 'digimail-smtp', DIGIMAIL_SMTP_URL . 'build/style-index.css', array(), $asset['version'] );
 		wp_set_script_translations( 'digimail-smtp', 'digimail-smtp', DIGIMAIL_SMTP_DIR . 'languages' );

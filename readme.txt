@@ -4,7 +4,7 @@ Tags: smtp, wp mail, email log, contact form spam, transactional email
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.1
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,7 @@ There is no SMTP host, port or password to configure.
 
 * Email log with real delivery status from the receiving server: delivered, bounced, complained, opened. Open any message to see its content, attachments and timeline.
 * Resend any email from the log, to the same recipient or to another address. Handy when a customer says the order email never came.
+* Email design: your logo, colours, font and footer (address, phone, Facebook, Zalo, TikTok…) on every WooCommerce email, with three templates, an order summary with status, a progress bar (order placed, processing, completed), product pictures and a button to view or pay for the order. Works on phones and in dark mode. Optionally gives plain-text WordPress emails (password resets, form notifications) the same look, keeping a plain-text version. Live preview of every email, before and after, on a computer or a phone, and test sends. Off until you turn it on.
 * Overview dashboard: sends per day, delivery rate, which plugin sent what, and your quota.
 * A box on the WordPress Dashboard with emails sent in the last 7 days, how many arrived, and how much of the month's quota is used.
 * Background sending: checkout and contact forms do not wait for email. Mail is queued locally and retried with backoff if DigiMail cannot be reached.
@@ -113,8 +114,12 @@ Yes. Connect every site to the same DigiMail account and manage them under *Webs
 4. Customers: who filled in which form, and the spam submissions that were blocked.
 5. Settings: sender, your own sending domain, alerts by Telegram and email.
 6. The box on the WordPress Dashboard.
+7. Email design: templates, brand colour and logo, with a live preview of every WooCommerce email.
 
 == Changelog ==
+
+= 2.6.0 =
+* New Email design tab: logo, colours, font and footer for WooCommerce emails, three templates, order status, progress bar, product pictures and a view or pay button. Optional design for plain-text WordPress emails. Live preview, before and after, computer or phone, and test sends.
 
 = 2.5.1 =
 * Weekly summary email (on by default, can be turned off in Settings → Alerts).
@@ -179,6 +184,9 @@ Yes. Connect every site to the same DigiMail account and manage them under *Webs
 * Email controls, importer for other SMTP plugins, Site Health and WP-CLI.
 
 == Upgrade Notice ==
+
+= 2.6.0 =
+New Email design tab: make WooCommerce emails look like your brand, with a live preview. Off until you turn it on.
 
 = 2.5.0 =
 Resend any email from the log, and a new box on the WordPress Dashboard with this week's numbers and your quota.

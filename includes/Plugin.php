@@ -23,6 +23,7 @@ final class Plugin {
 	 */
 	public static function boot() {
 		Mail::init();
+		Design::init();
 		Controls::init();
 		Contacts::init();
 		Guard::init();

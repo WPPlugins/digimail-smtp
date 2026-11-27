@@ -50,6 +50,10 @@ final class Rest {
 			array( 'logs', 'GET', 'logs' ),
 			array( 'logs/(?P<id>[0-9a-f-]{36})', 'GET', 'log' ),
 			array( 'logs/(?P<id>[0-9a-f-]{36})/resend', 'POST', 'resend' ),
+			array( 'design', 'GET', 'design' ),
+			array( 'design/save', 'POST', 'design_save' ),
+			array( 'design/preview', 'POST', 'design_preview' ),
+			array( 'design/test', 'POST', 'design_test' ),
 			array( 'stats', 'GET', 'stats' ),
 			array( 'test', 'POST', 'test' ),
 			array( 'settings', 'POST', 'save_settings' ),
@@ -245,6 +249,75 @@ final class Rest {
 	 */
 	public static function log( WP_REST_Request $req ) {
 		return self::relay( Api::get( '/v1/wp/logs/' . $req['id'] ) );
+	}
+
+	/**
+	 * Email design: settings, what the website suggests, and the email types.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function design() {
+		return new WP_REST_Response(
+			array(
+				'settings'    => Design::saved(),
+				'defaults'    => Design::defaults(),
+				'detected'    => Design::detect(),
+				'types'       => Design::types(),
+				'woocommerce' => class_exists( 'WooCommerce' ),
+				'conflicts'   => Design::conflicts(),
+			)
+		);
+	}
+
+	/**
+	 * Saves the email design.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function design_save( WP_REST_Request $req ) {
+		$in = $req->get_param( 'settings' );
+		return new WP_REST_Response( array( 'settings' => Design::save( is_array( $in ) ? $in : array() ) ) );
+	}
+
+	/**
+	 * Renders one email with unsaved settings.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function design_preview( WP_REST_Request $req ) {
+		$in = $req->get_param( 'settings' );
+		$r  = Design::preview( sanitize_text_field( (string) $req->get_param( 'type' ) ), is_array( $in ) ? $in : array() );
+		if ( is_wp_error( $r ) ) {
+			return self::fail( $r->get_error_message() );
+		}
+		return new WP_REST_Response( $r );
+	}
+
+	/**
+	 * Sends the previewed email to an address.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function design_test( WP_REST_Request $req ) {
+		$to = sanitize_email( (string) $req->get_param( 'to' ) );
+		if ( ! is_email( $to ) ) {
+			return self::fail( __( 'The recipient email address is not valid.', 'digimail-smtp' ) );
+		}
+		$in = $req->get_param( 'settings' );
+		$r  = Design::preview( sanitize_text_field( (string) $req->get_param( 'type' ) ), is_array( $in ) ? $in : array() );
+		if ( is_wp_error( $r ) ) {
+			return self::fail( $r->get_error_message() );
+		}
+		/* translators: %s: email subject. */
+		$subject = sprintf( __( '[Test] %s', 'digimail-smtp' ), wp_specialchars_decode( $r['subject'], ENT_QUOTES ) );
+		$ok      = wp_mail( $to, $subject, $r['html'], array( 'Content-Type: text/html; charset=UTF-8' ) );
+		if ( ! $ok ) {
+			return self::fail( __( 'The test email was not sent.', 'digimail-smtp' ) );
+		}
+		return new WP_REST_Response( array( 'ok' => true ) );
 	}
 
 	/**
