@@ -697,7 +697,7 @@ final class Rest {
 				array(
 					'email'    => (bool) $req->get_param( 'email' ),
 					'telegram' => (bool) $req->get_param( 'telegram' ),
-				)
+				) + ( null !== $req->get_param( 'weekly' ) ? array( 'weekly' => (bool) $req->get_param( 'weekly' ) ) : array() )
 			)
 		);
 	}

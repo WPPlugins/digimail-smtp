@@ -32,6 +32,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Admin::init();
 			Widget::init();
+			Review::init();
 		}
 		if ( file_exists( __DIR__ . '/Updater.php' ) ) {
 			Updater::init();

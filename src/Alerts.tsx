@@ -10,7 +10,7 @@ type Chat = { id: string; title: string; kind: string; created_at: string };
 type Recent = { kind: string; level: 'bad' | 'warn' | 'good'; title: string; body: string; link: string | null; created_at: string };
 type AlertsInfo = {
 	telegram: { available: boolean; bot: string | null; chats: Chat[] };
-	prefs: { email: boolean; telegram: boolean };
+	prefs: { email: boolean; telegram: boolean; weekly?: boolean };
 	emails: string[];
 	recent: Recent[];
 };
@@ -161,6 +161,12 @@ export function AlertsCard() {
 					<Toggle checked={ info.prefs.email } disabled={ busy === 'prefs' } onChange={ ( v ) => prefs( { ...info.prefs, email: v } ) }
 						label={ __( 'Email', 'digimail-smtp' ) }
 						hint={ sprintf( /* translators: %s: email addresses. */ __( 'To %s (the users of your DigiMail account).', 'digimail-smtp' ), info.emails.join( ', ' ) ) } />
+
+					{ info.prefs.weekly !== undefined && (
+						<Toggle checked={ info.prefs.weekly } disabled={ busy === 'prefs' } onChange={ ( v ) => prefs( { ...info.prefs, weekly: v } ) }
+							label={ __( 'Weekly summary by email', 'digimail-smtp' ) }
+							hint={ __( 'Every Monday morning: emails sent last week, delivery rate, spam blocked on each website and the month’s quota. Nothing is sent after a quiet week.', 'digimail-smtp' ) } />
+					) }
 
 					<div><Button variant="secondary" size="sm" busy={ busy === 'test' } disabled={ ! on } onClick={ test }><Icon name="bell" size={ 14 } /> { __( 'Send a test alert', 'digimail-smtp' ) }</Button></div>
 

@@ -4,7 +4,7 @@ Tags: smtp, wp mail, email log, contact form spam, transactional email
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,7 @@ There is no SMTP host, port or password to configure.
 * Form spam guard (on by default): stops bots before a form sends any email, with no puzzle for visitors. A hidden trap field, a signed token with a small proof-of-work solved by the browser, timing and interaction checks, rate limits, content checks (links in name fields, foreign scripts, random names, throwaway addresses, your comment blocklist). Optionally, and off by default, doubtful submissions can also be checked by Akismet if your site uses it. Blocked submissions are listed so you can put back anything blocked by mistake.
 * Verify your own domain from the plugin: the DNS records to add with copy buttons and live status, one-click setup through Cloudflare, a zone file to import, and the plugin switches to your domain by itself once verified.
 * Alerts by Telegram and email: failing emails, quota nearly used up, rising bounces or spam reports, a plugin that stopped reporting, forms hit by bots, domain verified or failing.
+* Weekly summary by email every Monday: emails sent, delivery rate and spam blocked on each website, and the month's quota. Nothing is sent after a quiet week, and it can be turned off.
 * Email to addresses typed by visitors is checked by DigiMail before it goes out (real address, domain that takes mail, not bounced before, not mailed too often), so bots cannot use your forms to send email to strangers.
 * Email controls: turn off WordPress default notifications you do not need (new comments, new users, password changes, automatic updates).
 * One-click import of sender settings and the SMTP server from WP Mail SMTP, Easy WP SMTP, Post SMTP, FluentSMTP and SMTP Mailer. The old SMTP server becomes your backup connection.
@@ -114,6 +115,10 @@ Yes. Connect every site to the same DigiMail account and manage them under *Webs
 6. The box on the WordPress Dashboard.
 
 == Changelog ==
+
+= 2.5.1 =
+* Weekly summary email (on by default, can be turned off in Settings → Alerts).
+* After 50 emails delivered, a one-time request to review the plugin on WordPress.org, on the Dashboard and the plugin screen only.
 
 = 2.5.0 =
 * Resend any email from the log, to its recipient or to another address.

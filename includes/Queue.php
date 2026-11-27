@@ -110,6 +110,9 @@ final class Queue {
 			// Some recipients refused (for example unsubscribed): the rest went out.
 			$r['ok'] = true;
 		}
+		if ( $r['ok'] ) {
+			Review::count();
+		}
 		return array(
 			'ok'      => $r['ok'],
 			'retry'   => $r['retry'] && ! $limit,
