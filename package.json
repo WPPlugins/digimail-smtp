@@ -1,0 +1,22 @@
+{
+  "name": "digimail-smtp",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Admin screen of the DigiMail SMTP WordPress plugin",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "wp-scripts build index=./src/index.tsx --output-path=build",
+    "start": "wp-scripts start index=./src/index.tsx --output-path=build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@types/wordpress__api-fetch": "^3.23.0",
+    "@wordpress/api-fetch": "^7.0.0",
+    "@wordpress/element": "^6.0.0",
+    "@wordpress/i18n": "^5.0.0",
+    "@wordpress/scripts": "^30.0.0",
+    "typescript": "^5.6.0"
+  }
+}
