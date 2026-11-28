@@ -91,6 +91,16 @@ export function Empty( { icon, title, children }: { icon?: ReactNode; title: Rea
 export function Icon( { name, size = 18 }: { name: string; size?: number } ) {
 	const paths: Record< string, ReactNode > = {
 		check: <path d="M20 6 9 17l-5-5" />,
+		plus: <path d="M12 5v14M5 12h14" />,
+		trash: <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />,
+		back: <path d="M15 18l-6-6 6-6" />,
+		form: (
+			<>
+				<rect x="3" y="4" width="18" height="16" rx="2" />
+				<path d="M7 9h10M7 13h6" />
+				<rect x="13" y="12" width="5" height="3" rx="1" />
+			</>
+		),
 		cart: (
 			<>
 				<circle cx="8" cy="21" r="1" />

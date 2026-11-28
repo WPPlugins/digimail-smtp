@@ -4,7 +4,7 @@ Tags: smtp, wp mail, email log, contact form spam, transactional email
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.7.0
+Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ There is no SMTP host, port or password to configure.
 * Email log with real delivery status from the receiving server: delivered, bounced, complained, opened. Open any message to see its content, attachments and timeline.
 * Resend any email from the log, to the same recipient or to another address. Handy when a customer says the order email never came.
 * Email design: your logo, colours, font and footer (address, phone, Facebook, Zalo, TikTok…) on every WooCommerce email, with three templates, an order summary with status, a progress bar (order placed, processing, completed), product pictures and a button to view or pay for the order. Works on phones and in dark mode. Optionally gives plain-text WordPress emails (password resets, form notifications) the same look, keeping a plain-text version. Live preview of every email, before and after, on a computer or a phone, and test sends. Off until you turn it on.
+* Signup forms to grow your email list: popup, slide-in, bar at the top or bottom, or a form inside a page or after each post (shortcode `[digimail_form id="…"]`). Four designs in your colours, shown after some seconds, a scroll or when the visitor is about to leave, on chosen pages and devices, and never again to people who signed up. Optional confirmation by email (double opt-in). Signups go to the DigiMail list you choose and can start a welcome email series. Views, signups and rate for each form, a live preview on a computer and a phone, and the spam guard keeps bots out. Checkout, cart and account pages never show forms.
 * Shop emails for WooCommerce (off until you turn it on): an unticked "Email me news and offers" checkbox at checkout (classic and block checkout), a thank-you after payment and a check-in a week later, an abandoned cart reminder with a button that puts the shopper's products back in their cart, and a review request after the order is completed. The emails are edited and switched on at digimail.vn, show the products of each order, and stop by themselves when the shopper orders, cancels or unsubscribes. See the revenue that came from your emails.
 * Overview dashboard: sends per day, delivery rate, which plugin sent what, and your quota.
 * A box on the WordPress Dashboard with emails sent in the last 7 days, how many arrived, and how much of the month's quota is used.
@@ -52,7 +53,7 @@ The shared notification address is meant for transactional mail (orders, forms, 
 
 This plugin connects to the DigiMail service, operated by DigiMail (digimail.vn). It is required: without it the plugin cannot send email, except through the optional backup SMTP server you configure yourself.
 
-* **api.digimail.vn** — When you connect, the plugin sends your email address (quick start), the site URL and site name. Every time WordPress sends an email, the full message (recipients, subject, body, attachments, headers) and the name of the plugin that sent it are sent to DigiMail so it can be delivered. Twice a day the plugin sends a status check with the site URL and name, the plugin version, how many emails are waiting or failed on the site, and the spam guard's on/off state and counts of checked and blocked submissions, so DigiMail can warn you about mail that is not going out. Only if you turn on "Share diagnostics with DigiMail support" (off by default) does it also include the WordPress, PHP and WooCommerce versions, site language, multisite, a few of this plugin's settings and the names of other active email plugins. When you open the plugin screens, the plugin requests your send log, statistics and account status. If you turn on "Save form contacts to DigiMail", the email, name, phone and company that visitors enter in supported forms or at WooCommerce checkout, with the form name and page, are sent to DigiMail and added to your contact list. If you turn on "Shop emails" (off by default), each WooCommerce order (number, status, total, billing email and name, products with their picture and link, and whether the shopper ticked the newsletter checkbox) and, when a shopper types their email at checkout, the cart's products, total and that email are sent to DigiMail, so it can send the thank-you, abandoned cart and review emails you turn on and report the revenue they bring. Emails sent while an anonymous visitor submits a form are marked so DigiMail can check unfamiliar recipients before sending; if one of the recipients is the site's admin email, the message says so, so that address is not checked. The spam guard itself runs on your site and sends nothing to DigiMail.
+* **api.digimail.vn** — When you connect, the plugin sends your email address (quick start), the site URL and site name. Every time WordPress sends an email, the full message (recipients, subject, body, attachments, headers) and the name of the plugin that sent it are sent to DigiMail so it can be delivered. Twice a day the plugin sends a status check with the site URL and name, the plugin version, how many emails are waiting or failed on the site, and the spam guard's on/off state and counts of checked and blocked submissions, so DigiMail can warn you about mail that is not going out. Only if you turn on "Share diagnostics with DigiMail support" (off by default) does it also include the WordPress, PHP and WooCommerce versions, site language, multisite, a few of this plugin's settings and the names of other active email plugins. When you open the plugin screens, the plugin requests your send log, statistics and account status. If you turn on "Save form contacts to DigiMail", the email, name, phone and company that visitors enter in supported forms or at WooCommerce checkout, with the form name and page, are sent to DigiMail and added to your contact list. When a visitor signs up with one of this plugin's signup forms, the email, name and phone they type, the form's name, the page address, the chosen list and whether to send a confirmation email are sent to DigiMail; DigiMail adds them to your list or emails them a confirmation link. If you turn on "Shop emails" (off by default), each WooCommerce order (number, status, total, billing email and name, products with their picture and link, and whether the shopper ticked the newsletter checkbox) and, when a shopper types their email at checkout, the cart's products, total and that email are sent to DigiMail, so it can send the thank-you, abandoned cart and review emails you turn on and report the revenue they bring. Emails sent while an anonymous visitor submits a form are marked so DigiMail can check unfamiliar recipients before sending; if one of the recipients is the site's admin email, the message says so, so that address is not checked. The spam guard itself runs on your site and sends nothing to DigiMail.
 * **Cloudflare** (only if you choose *Add records in Cloudflare*) — The Cloudflare API token you paste is sent to DigiMail, stored encrypted, and used by DigiMail to add your domain's DNS records through the Cloudflare API. Cloudflare terms: https://www.cloudflare.com/website-terms/ — Privacy: https://www.cloudflare.com/privacypolicy/
 * **Telegram** (only if you connect Telegram alerts) — *Connect Telegram* opens t.me in your browser to start a chat with DigiMail's bot. The plugin sends nothing to Telegram; DigiMail's server sends the alerts. Telegram terms: https://telegram.org/tos — Privacy: https://telegram.org/privacy
 * **Akismet** (off by default; only if Akismet is active on your site and you turn on "Also ask Akismet") — Only for form submissions that the spam guard already finds doubtful, the visitor's name, email, message, IP address and browser are sent to Akismet's comment-check service, as Akismet does for comments. Akismet terms: https://akismet.com/tos/ — Privacy: https://automattic.com/privacy/
@@ -118,6 +119,9 @@ Yes. Connect every site to the same DigiMail account and manage them under *Webs
 7. Email design: templates, brand colour and logo, with a live preview of every WooCommerce email.
 
 == Changelog ==
+
+= 2.8.0 =
+* New Signup forms tab: popups, slide-ins, bars and in-page forms in four designs, with display rules, a live preview, optional double opt-in and views and signups for each form.
 
 = 2.7.0 =
 * New Shop tab for WooCommerce: an unticked newsletter checkbox at checkout, thank-you, abandoned cart (with a link that restores the cart) and review request emails edited on digimail.vn, and revenue from email.
@@ -188,6 +192,9 @@ Yes. Connect every site to the same DigiMail account and manage them under *Webs
 * Email controls, importer for other SMTP plugins, Site Health and WP-CLI.
 
 == Upgrade Notice ==
+
+= 2.8.0 =
+New Signup forms tab: popups, slide-ins, bars and in-page forms that add visitors to your DigiMail list.
 
 = 2.7.0 =
 New Shop tab: newsletter checkbox at checkout, abandoned cart, thank-you and review request emails for WooCommerce. Off until you turn it on.

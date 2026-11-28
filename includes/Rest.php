@@ -81,6 +81,10 @@ final class Rest {
 			array( 'alerts/telegram', 'POST', 'alerts_telegram' ),
 			array( 'alerts/telegram/remove', 'POST', 'alerts_telegram_remove' ),
 			array( 'alerts/test', 'POST', 'alerts_test' ),
+			array( 'forms', 'GET', 'forms' ),
+			array( 'forms/save', 'POST', 'forms_save' ),
+			array( 'forms/delete', 'POST', 'forms_delete' ),
+			array( 'forms/preview', 'POST', 'forms_preview' ),
 			array( 'shop', 'GET', 'shop' ),
 			array( 'shop/save', 'POST', 'shop_save' ),
 			array( 'shop/sync', 'POST', 'shop_sync' ),
@@ -876,5 +880,54 @@ final class Rest {
 	public static function shop_sync() {
 		Shop::flush();
 		return self::shop();
+	}
+
+	/**
+	 * Signup forms.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function forms() {
+		return new WP_REST_Response( Forms::screen() );
+	}
+
+	/**
+	 * Saves a signup form.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function forms_save( WP_REST_Request $req ) {
+		$f = Forms::save( (array) $req->get_json_params() );
+		if ( ! $f ) {
+			return self::fail( __( 'You have reached the limit of 30 forms. Delete one first.', 'digimail-smtp' ) );
+		}
+		$out         = Forms::screen();
+		$out['form'] = $f;
+		return new WP_REST_Response( $out );
+	}
+
+	/**
+	 * Deletes a signup form.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function forms_delete( WP_REST_Request $req ) {
+		Forms::delete( sanitize_key( (string) $req->get_param( 'id' ) ) );
+		return new WP_REST_Response( Forms::screen() );
+	}
+
+	/**
+	 * The preview page of a signup form.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function forms_preview( WP_REST_Request $req ) {
+		$in     = (array) $req->get_json_params();
+		$device = isset( $in['device'] ) && 'mobile' === $in['device'] ? 'mobile' : 'desktop';
+		$form   = isset( $in['form'] ) && is_array( $in['form'] ) ? $in['form'] : array();
+		return new WP_REST_Response( array( 'html' => Forms::preview( $form, $device ) ) );
 	}
 }

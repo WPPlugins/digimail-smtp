@@ -98,7 +98,7 @@ function LogoPicker( { value, onChange }: { value: string; onChange: ( v: string
 	);
 }
 
-function Color( { label, value, onChange, swatches }: { label: string; value: string; onChange: ( v: string ) => void; swatches?: string[] } ) {
+export function Color( { label, value, onChange, swatches }: { label: string; value: string; onChange: ( v: string ) => void; swatches?: string[] } ) {
 	return (
 		<div className="dms-field">
 			<span className="dms-label">{ label }</span>

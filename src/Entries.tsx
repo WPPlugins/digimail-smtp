@@ -16,7 +16,7 @@ type Entry = {
 	source: string | null;
 	form: string | null;
 	page: string | null;
-	outcome: 'added' | 'existing' | 'blocked' | 'invalid';
+	outcome: 'added' | 'existing' | 'blocked' | 'invalid' | 'pending';
 	list: string | null;
 	submitted_at: string;
 };
@@ -28,6 +28,7 @@ const OUTCOME: Record< Entry[ 'outcome' ], { label: string; tone: 'ok' | 'info' 
 	existing: { label: __( 'Already in list', 'digimail-smtp' ), tone: 'info', hint: __( 'This address was already in the list.', 'digimail-smtp' ) },
 	blocked: { label: __( 'Blocked', 'digimail-smtp' ), tone: 'wait', hint: __( 'Unsubscribed, bounced or reported spam before, so it is not added back.', 'digimail-smtp' ) },
 	invalid: { label: __( 'Invalid email', 'digimail-smtp' ), tone: 'bad', hint: __( 'The address cannot receive email.', 'digimail-smtp' ) },
+	pending: { label: __( 'Awaiting confirmation', 'digimail-smtp' ), tone: 'wait', hint: __( 'A confirmation email was sent. They join the list after clicking it.', 'digimail-smtp' ) },
 };
 
 /** Where a form lives, as "Plugin · Form". */

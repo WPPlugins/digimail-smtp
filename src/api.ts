@@ -234,6 +234,7 @@ export function sourceName( s: string | null ) {
 		elementor: 'Elementor',
 		'elementor-pro': 'Elementor Pro',
 		'digimail-smtp': 'DigiMail SMTP',
+		digimail: 'DigiMail',
 		'ninja-forms': 'Ninja Forms',
 		formidable: 'Formidable',
 		'learnpress': 'LearnPress',

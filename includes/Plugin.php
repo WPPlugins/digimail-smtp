@@ -27,6 +27,7 @@ final class Plugin {
 		Controls::init();
 		Contacts::init();
 		Shop::init();
+		Forms::init();
 		Guard::init();
 		Queue::init();
 		Rest::init();

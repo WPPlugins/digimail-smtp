@@ -440,6 +440,15 @@ final class Contacts {
 			'page'         => $page ? esc_url_raw( $page ) : '',
 			'submitted_at' => gmdate( 'c' ),
 		);
+		if ( ! empty( $data['page'] ) ) {
+			$item['page'] = esc_url_raw( (string) $data['page'] );
+		}
+		if ( ! empty( $data['list_id'] ) && preg_match( '/^[0-9a-f-]{36}$/', (string) $data['list_id'] ) ) {
+			$item['list_id'] = (string) $data['list_id'];
+		}
+		if ( ! empty( $data['confirm'] ) ) {
+			$item['confirm'] = true;
+		}
 		/**
 		 * Filters a contact before it is sent to DigiMail. Return false to skip it.
 		 *

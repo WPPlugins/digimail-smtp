@@ -820,7 +820,8 @@ final class Guard {
 			$allow[] = strtolower( $found['email'] );
 			update_option( self::ALLOW, array_slice( array_values( array_unique( $allow ) ), -500 ), false );
 			$c = Options::get( 'capture' );
-			if ( ! empty( $c['enabled'] ) && Options::connected() ) {
+			// Signups from DigiMail forms always go to DigiMail.
+			if ( ( ! empty( $c['enabled'] ) || 'digimail' === $found['source'] ) && Options::connected() ) {
 				Contacts::add(
 					$found['email'],
 					array(

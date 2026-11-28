@@ -13,6 +13,7 @@ import { Settings } from './Settings';
 import { Tools } from './Tools';
 import { Design } from './Design';
 import { Shop } from './Shop';
+import { Forms } from './Forms';
 import { Badge, Button, Icon, Notice, ToastProvider, useToast } from './ui';
 import './style.css';
 
@@ -26,6 +27,7 @@ const TABS = [
 	{ key: 'overview', label: __( 'Overview', 'digimail-smtp' ), icon: 'chart' },
 	{ key: 'logs', label: __( 'Email log', 'digimail-smtp' ), icon: 'list' },
 	{ key: 'contacts', label: __( 'Customers', 'digimail-smtp' ), icon: 'users' },
+	{ key: 'forms', label: __( 'Signup forms', 'digimail-smtp' ), icon: 'form' },
 	{ key: 'test', label: __( 'Test email', 'digimail-smtp' ), icon: 'send' },
 	{ key: 'design', label: __( 'Email design', 'digimail-smtp' ), icon: 'palette' },
 	{ key: 'shop', label: __( 'Shop', 'digimail-smtp' ), icon: 'cart' },
@@ -130,6 +132,7 @@ function App() {
 				{ tab === 'test' && <TestSend state={ state } go={ go } /> }
 				{ tab === 'design' && <Design /> }
 				{ tab === 'shop' && <Shop /> }
+				{ tab === 'forms' && <Forms /> }
 				{ tab === 'settings' && <Settings state={ state } setState={ setState } /> }
 				{ tab === 'tools' && <Tools state={ state } setState={ setState } /> }
 			</main>
