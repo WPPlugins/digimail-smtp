@@ -12,6 +12,7 @@ import { TestSend } from './TestSend';
 import { Settings } from './Settings';
 import { Tools } from './Tools';
 import { Design } from './Design';
+import { Shop } from './Shop';
 import { Badge, Button, Icon, Notice, ToastProvider, useToast } from './ui';
 import './style.css';
 
@@ -27,6 +28,7 @@ const TABS = [
 	{ key: 'contacts', label: __( 'Customers', 'digimail-smtp' ), icon: 'users' },
 	{ key: 'test', label: __( 'Test email', 'digimail-smtp' ), icon: 'send' },
 	{ key: 'design', label: __( 'Email design', 'digimail-smtp' ), icon: 'palette' },
+	{ key: 'shop', label: __( 'Shop', 'digimail-smtp' ), icon: 'cart' },
 	{ key: 'settings', label: __( 'Settings', 'digimail-smtp' ), icon: 'settings' },
 	{ key: 'tools', label: __( 'Tools', 'digimail-smtp' ), icon: 'tools' },
 ];
@@ -94,7 +96,7 @@ function App() {
 					</div>
 				</div>
 				<nav className="dms-tabs" aria-label="DigiMail SMTP">
-					{ TABS.map( ( t ) => (
+					{ TABS.filter( ( t ) => t.key !== 'shop' || state.capture.woocommerce ).map( ( t ) => (
 						<a key={ t.key } href={ `#${ t.key }` } className={ tab === t.key ? 'is-on' : '' } aria-current={ tab === t.key ? 'page' : undefined } onClick={ ( e ) => { e.preventDefault(); go( t.key ); } }>
 							<Icon name={ t.icon } size={ 16 } />{ t.label }
 							{ t.key === 'logs' && state.queue.failed > 0 && <span className="dms-count">{ state.queue.failed }</span> }
@@ -127,6 +129,7 @@ function App() {
 				{ tab === 'contacts' && <Entries state={ state } go={ go } /> }
 				{ tab === 'test' && <TestSend state={ state } go={ go } /> }
 				{ tab === 'design' && <Design /> }
+				{ tab === 'shop' && <Shop /> }
 				{ tab === 'settings' && <Settings state={ state } setState={ setState } /> }
 				{ tab === 'tools' && <Tools state={ state } setState={ setState } /> }
 			</main>

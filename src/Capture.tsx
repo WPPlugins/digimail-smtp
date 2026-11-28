@@ -98,7 +98,7 @@ export function Capture( { state, s, setS }: { state: State; s: S; setS: ( s: S 
 											num( last.total ?? 0 ), when( new Date( last.at * 1000 ).toISOString() )
 										)
 										: __( 'No contacts yet. They show up a few seconds after someone submits a form.', 'digimail-smtp' ) }
-								{ pending > 0 && <> { sprintf( /* translators: %s: number of contacts. */ __( '%s waiting to be sent.', 'digimail-smtp' ), num( pending ) ) }</> }
+								{ pending > 0 && <> { sprintf( /* translators: %s: number of items waiting. */ __( '%s waiting to be sent.', 'digimail-smtp' ), num( pending ) ) }</> }
 							</span>
 							{ pending > 0 && <Button size="sm" variant="secondary" busy={ busy === 'sync' } onClick={ sync }>{ __( 'Send now', 'digimail-smtp' ) }</Button> }
 						</div>

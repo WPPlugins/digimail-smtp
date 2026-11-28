@@ -47,6 +47,12 @@ final class Options {
 				'forms'       => true,
 				'woocommerce' => true,
 			),
+			'shop'            => array(
+				'enabled'     => false,
+				'optin'       => true,
+				'optin_label' => '',
+				'carts'       => true,
+			),
 			'guard'           => array(
 				'enabled' => true,
 				'akismet' => false,

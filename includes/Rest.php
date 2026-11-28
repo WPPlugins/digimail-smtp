@@ -81,6 +81,9 @@ final class Rest {
 			array( 'alerts/telegram', 'POST', 'alerts_telegram' ),
 			array( 'alerts/telegram/remove', 'POST', 'alerts_telegram_remove' ),
 			array( 'alerts/test', 'POST', 'alerts_test' ),
+			array( 'shop', 'GET', 'shop' ),
+			array( 'shop/save', 'POST', 'shop_save' ),
+			array( 'shop/sync', 'POST', 'shop_sync' ),
 		);
 		foreach ( $r as $route ) {
 			register_rest_route(
@@ -805,5 +808,73 @@ final class Rest {
 	 */
 	public static function alerts_test() {
 		return self::relay( Api::post( '/v1/wp/alerts/test' ) );
+	}
+
+	/**
+	 * Shop settings and what the automations brought in.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function shop() {
+		$s       = Shop::settings();
+		$summary = null;
+		$error   = '';
+		if ( $s['enabled'] && Options::connected() ) {
+			$r = Api::get( '/v1/wp/shop' );
+			if ( $r['ok'] ) {
+				$summary = $r['data'];
+			} else {
+				$error = $r['error'];
+			}
+		}
+		return new WP_REST_Response(
+			array(
+				'settings'      => $s,
+				'default_label' => Shop::default_label(),
+				'woocommerce'   => Contacts::has_woocommerce(),
+				'blocks'        => function_exists( 'woocommerce_register_additional_checkout_field' ),
+				'pending'       => count( Shop::pending() ),
+				'last'          => get_option( Shop::LAST, null ),
+				'summary'       => $summary,
+				'error'         => $error,
+				'app'           => Options::app_base(),
+			)
+		);
+	}
+
+	/**
+	 * Saves the shop settings.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public static function shop_save( WP_REST_Request $req ) {
+		$in    = (array) $req->get_json_params();
+		$was   = Shop::settings();
+		$label = isset( $in['optin_label'] ) ? sanitize_text_field( (string) $in['optin_label'] ) : '';
+		$new   = array(
+			'enabled'     => ! empty( $in['enabled'] ),
+			'optin'       => ! empty( $in['optin'] ),
+			'optin_label' => $label === Shop::default_label() ? '' : mb_substr( $label, 0, 200 ),
+			'carts'       => ! empty( $in['carts'] ),
+		);
+		Options::update( array( 'shop' => $new ) );
+		if ( $new['enabled'] !== $was['enabled'] ) {
+			$r = Shop::announce( $new['enabled'] );
+			if ( ! $r['ok'] ) {
+				return self::fail( $r['error'], $r['code'] >= 400 ? $r['code'] : 502 );
+			}
+		}
+		return self::shop();
+	}
+
+	/**
+	 * Sends waiting orders and carts now.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function shop_sync() {
+		Shop::flush();
+		return self::shop();
 	}
 }

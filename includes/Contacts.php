@@ -303,6 +303,11 @@ final class Contacts {
 		if ( ! is_object( $order ) || ! method_exists( $order, 'get_billing_email' ) ) {
 			return;
 		}
+		if ( Shop::on() ) {
+			// Shop reports the order with the shopper's checkbox answer;
+			// DigiMail adds only those who ticked it.
+			return;
+		}
 		$name = trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() );
 		self::add(
 			$order->get_billing_email(),

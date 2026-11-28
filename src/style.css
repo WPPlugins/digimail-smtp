@@ -363,3 +363,16 @@
 	.dms-design { grid-template-columns: 1fr; }
 	.dms-design-main { position: static; }
 }
+
+/* Shop tab */
+.dms-shop-intro { max-width: 760px; }
+.dms-shop-hero { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.dms-shop-hero h2 { margin: 2px 0 6px; font-size: 18px; color: var(--ink); }
+.dms-shop-hero p { margin: 0 0 10px; }
+.dms-checks { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+.dms-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.dms-checks svg { flex: none; margin-top: 3px; color: var(--ok); }
+.dms-kpis-2 { grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
+.dms-empty-inline { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 10px; margin-bottom: 14px; }
+.dms-empty-inline p { margin: 0; max-width: 46ch; }
+.dms-shop-icon { width: 44px; height: 44px; border-radius: 11px; background: var(--ink); color: #fff; display: grid; place-items: center; }

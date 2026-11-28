@@ -3,7 +3,7 @@
  * Plugin Name:       DigiMail SMTP – Email Log & Form Spam Guard
  * Plugin URI:        https://digimail.vn
  * Description:       Send WordPress email without setting up SMTP: activate, enter your email, and your site sends mail right away. Email log with real delivery status, background sending, backup connection, email controls, and many sites managed on digimail.vn.
- * Version:           2.6.0
+ * Version:           2.7.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            DIGITECH
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DIGIMAIL_SMTP_VERSION', '2.6.0' );
+define( 'DIGIMAIL_SMTP_VERSION', '2.7.0' );
 define( 'DIGIMAIL_SMTP_FILE', __FILE__ );
 define( 'DIGIMAIL_SMTP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DIGIMAIL_SMTP_URL', plugin_dir_url( __FILE__ ) );
