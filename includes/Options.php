@@ -56,6 +56,8 @@ final class Options {
 			'guard'           => array(
 				'enabled' => true,
 				'akismet' => false,
+				'core'    => true,
+				'badge'   => true,
 			),
 			'keep_data'       => false,
 			'diagnostics'     => false,

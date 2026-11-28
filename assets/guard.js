@@ -2,14 +2,18 @@
  * DigiMail SMTP spam guard: adds hidden fields to supported forms.
  *
  * - _digimail_smtp_js: the browser ran this script (bots that post directly do not).
- * - _digimail_smtp_url: a trap field people never see; bots that fill every field do.
+ * - a trap field people never see (its name differs per site, cfg.trap); bots
+ *   that fill every field fill it too.
  * - _digimail_smtp_t: a signed token fetched after the page loads, with the answer to a
  *   small proof-of-work the browser finds while the visitor types ("p" and
  *   the milliseconds since the page opened while it is not ready yet, "e"
  *   and the same if the token could not be fetched).
  * - _digimail_smtp_i: how many real key presses, clicks or touches happened in the form.
  *
- * Nothing is shown to visitors and nothing is stored in the browser.
+ * Nothing is shown to visitors and nothing is stored in the browser. Logged-in
+ * admins (cfg.badge) see a short note under each form: protected, token
+ * failed, or (for forms with an email field this script does not cover) not
+ * protected.
  */
 ( function () {
 	'use strict';
@@ -27,7 +31,10 @@
 		'form.brxe-form',
 		'form.woocommerce-checkout',
 		'form[data-dms-guard]',
-	].join( ',' );
+	]
+		.concat( cfg.core ? [ '#registerform', '#lostpasswordform', 'form.woocommerce-form-register', 'form.woocommerce-ResetPassword', '#commentform', 'form.comment-form' ] : [] )
+		.join( ',' );
+	var badges = [];
 	var forms = [];
 	var token = '';
 	var issuedAt = 0;
@@ -101,9 +108,11 @@
 				issuedAt = Date.now();
 				failed = false;
 				fill();
+				mark( 'ok' );
 			} )
 			[ 'catch' ]( function () {
 				failed = true;
+				mark( 'failed' );
 			} )
 			.then( function () {
 				loading = null;
@@ -129,7 +138,7 @@
 		trap.style.cssText = 'position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;';
 		var hp = document.createElement( 'input' );
 		hp.type = 'text';
-		hp.name = '_digimail_smtp_url';
+		hp.name = cfg.trap || '_digimail_smtp_url';
 		hp.value = '';
 		hp.tabIndex = -1;
 		hp.autocomplete = 'off';
@@ -144,6 +153,9 @@
 		};
 		form.__dms = state;
 		forms.push( form );
+		if ( ! form.hasAttribute( 'data-dms-guard' ) ) {
+			badge( form, token ? 'ok' : failed ? 'failed' : 'checking' );
+		}
 		function move( e ) {
 			if ( e.isTrusted === false ) {
 				return;
@@ -171,6 +183,63 @@
 		);
 	}
 
+	// ---------- admin note ----------
+
+	function badge( form, state ) {
+		if ( ! cfg.badge || form.__dmsBadge ) {
+			return;
+		}
+		var el = document.createElement( 'div' );
+		el.className = 'dms-guard-note';
+		el.setAttribute( 'role', 'note' );
+		el.style.cssText = 'margin:6px 0 0;padding:6px 10px;border-radius:6px;font:12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:100%;box-sizing:border-box;';
+		form.__dmsBadge = el;
+		badges.push( el );
+		paint( el, state );
+		if ( form.parentNode ) {
+			form.parentNode.insertBefore( el, form.nextSibling );
+		}
+	}
+
+	function paint( el, state ) {
+		var look = {
+			checking: [ '#f4f4f5', '#3f3f46', '\u23F3' ],
+			ok: [ '#ecfdf3', '#05603a', '\u2713' ],
+			failed: [ '#fef3f2', '#b42318', '!' ],
+			none: [ '#fffaeb', '#93370d', '!' ],
+		}[ state ];
+		el.style.background = look[ 0 ];
+		el.style.color = look[ 1 ];
+		el.textContent = look[ 2 ] + ' ' + ( cfg.badge[ state ] || '' );
+	}
+
+	function mark( state ) {
+		for ( var i = 0; i < badges.length; i++ ) {
+			if ( ! badges[ i ].__none ) {
+				paint( badges[ i ], state );
+			}
+		}
+	}
+
+	// Forms with an email field that no supported plugin made: tell the admin.
+	function unguarded( root ) {
+		if ( ! cfg.badge ) {
+			return;
+		}
+		var list = ( root || document ).querySelectorAll( 'form' );
+		for ( var i = 0; i < list.length; i++ ) {
+			var f = list[ i ];
+			if ( f.__dms || f.__dmsBadge || ( f.method && f.method.toLowerCase() === 'get' ) || f.id === 'loginform' || f.closest( '#wpadminbar, .woocommerce-MyAccount-content' ) ) {
+				continue;
+			}
+			if ( ! f.querySelector( 'input[type="email"], input[name*="email" i]' ) ) {
+				continue;
+			}
+			badge( f, 'none' );
+			f.__dmsBadge.__none = true;
+		}
+	}
+
 	function scan( root ) {
 		var list = ( root || document ).querySelectorAll( SELECTOR );
 		for ( var i = 0; i < list.length; i++ ) {
@@ -179,6 +248,7 @@
 		if ( forms.length && ! token && ! loading ) {
 			load();
 		}
+		unguarded( root );
 	}
 
 	function start() {

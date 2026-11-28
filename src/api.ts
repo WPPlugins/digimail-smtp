@@ -45,7 +45,7 @@ export type Settings = {
 	backup: Backup;
 	controls: Record< string, boolean >;
 	capture: { enabled: boolean; forms: boolean; woocommerce: boolean };
-	guard: { enabled: boolean; akismet: boolean };
+	guard: { enabled: boolean; akismet: boolean; core: boolean; badge: boolean };
 	keep_data: boolean;
 	diagnostics: boolean;
 	debug: boolean;
@@ -119,6 +119,9 @@ export const GUARD_REASON: Record< string, string > = {
 	spam_words: __( 'Typical spam words (casino, crypto, backlinks…)', 'digimail-smtp' ),
 	repeated: __( 'Same message from several visitors', 'digimail-smtp' ),
 	disposable_email: __( 'Throwaway email address', 'digimail-smtp' ),
+	dotted_gmail: __( 'Gmail address with random dots (bi.f.ewoy…@gmail.com)', 'digimail-smtp' ),
+	gmail_variants: __( 'Same Gmail mailbox sent with different dots', 'digimail-smtp' ),
+	tor: __( 'Sent through the Tor network', 'digimail-smtp' ),
 	blocklist: __( 'Matches the comment blocklist in Settings › Discussion', 'digimail-smtp' ),
 	akismet: __( 'Akismet says spam', 'digimail-smtp' ),
 };
@@ -240,6 +243,10 @@ export function sourceName( s: string | null ) {
 		'learnpress': 'LearnPress',
 		'ultimate-member': 'Ultimate Member',
 		'bricks': 'Bricks',
+		'wp-register': __( 'WordPress registration', 'digimail-smtp' ),
+		'wp-lostpassword': __( 'WordPress lost password', 'digimail-smtp' ),
+		'wp-comments': __( 'WordPress comments', 'digimail-smtp' ),
+		'woo-register': __( 'WooCommerce registration', 'digimail-smtp' ),
 	};
 	if ( s.startsWith( 'theme:' ) ) {
 		return sprintf( /* translators: %s: theme folder name. */ __( 'Theme %s', 'digimail-smtp' ), s.slice( 6 ) );

@@ -20,10 +20,16 @@ defined( 'ABSPATH' ) || exit;
  * with page caching), and a small proof-of-work the browser solves while the
  * visitor types. On submit, those signals are scored together with the
  * content (links, foreign scripts, gibberish names, throwaway addresses,
- * the site's own comment blocklist, Akismet when set up) and how often the
- * same visitor or message came in. Submissions that score 100 or more are
- * refused before the form plugin sends any email, and kept in a local log
- * so the site owner can put back anything blocked by mistake.
+ * Gmail addresses with random dots, the site's own comment blocklist,
+ * Akismet when set up), whether the visitor came through Tor, and how often
+ * the same visitor, mailbox or message came in. Submissions that score 100
+ * or more are refused before the form plugin sends any email, and kept in a
+ * local log so the site owner can put back anything blocked by mistake.
+ *
+ * WordPress's own registration, lost password and comment forms are
+ * covered too: bots use them to make the site email addresses they type.
+ * The trap field's name differs on every site, and logged-in admins see a
+ * small note under each form saying whether it is protected.
  */
 final class Guard {
 
@@ -32,6 +38,8 @@ final class Guard {
 	const SEEN      = 'digimail_smtp_guard_seen';
 	const SECRET    = 'digimail_smtp_guard_secret';
 	const ALLOW     = 'digimail_smtp_guard_allow';
+	const TOR       = 'digimail_smtp_guard_tor';
+	const TOR_CRON  = 'digimail_smtp_guard_tor';
 	const THRESHOLD = 100;
 	const MAX_LOG   = 300;
 	const POW_MAX   = 20000;
@@ -41,6 +49,12 @@ final class Guard {
 	 * Reasons that alone prove a bot. Only these block WooCommerce orders.
 	 */
 	const HARD = array( 'honeypot', 'forged', 'bad_pow', 'reused', 'no_js' );
+
+	/**
+	 * WordPress and WooCommerce account forms: a person blocked there is not
+	 * a form contact, so "not spam" does not add them to the contact list.
+	 */
+	const CORE = array( 'wp-register', 'wp-lostpassword', 'wp-comments', 'woo-register' );
 
 	/**
 	 * Verdict of the current request, once a form was checked.
@@ -58,6 +72,7 @@ final class Guard {
 			return;
 		}
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( self::TOR_CRON, array( __CLASS__, 'refresh_tor' ) );
 		add_filter( 'wpcf7_spam', array( __CLASS__, 'cf7' ), 20, 2 );
 		add_filter( 'wpforms_process_initial_errors', array( __CLASS__, 'wpforms' ), 20, 2 );
 		add_action( 'elementor_pro/forms/validation', array( __CLASS__, 'elementor' ), 20, 2 );
@@ -67,6 +82,14 @@ final class Guard {
 		add_filter( 'frm_validate_entry', array( __CLASS__, 'formidable' ), 20, 2 );
 		add_filter( 'bricks/form/validate', array( __CLASS__, 'bricks' ), 20, 2 );
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'woo' ), 20, 2 );
+		$g = Options::get( 'guard' );
+		if ( ! empty( $g['core'] ) ) {
+			add_action( 'login_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+			add_filter( 'registration_errors', array( __CLASS__, 'register' ), 20, 3 );
+			add_filter( 'woocommerce_registration_errors', array( __CLASS__, 'woo_register' ), 20, 3 );
+			add_action( 'lostpassword_post', array( __CLASS__, 'lostpassword' ), 20, 2 );
+			add_filter( 'pre_comment_approved', array( __CLASS__, 'comment' ), 20, 2 );
+		}
 	}
 
 	/**
@@ -112,8 +135,37 @@ final class Guard {
 	 * Loads the form script on the front end.
 	 */
 	public static function enqueue() {
+		$g   = Options::get( 'guard' );
+		$cfg = array(
+			'url'  => rest_url( Rest::NS . '/guard' ),
+			'trap' => self::trap_name(),
+			'core' => ! empty( $g['core'] ),
+		);
+		if ( ! empty( $g['badge'] ) && current_user_can( 'manage_options' ) ) {
+			// Only for admins (their pages are not cached for visitors).
+			$cfg['badge'] = array(
+				'checking' => __( 'DigiMail spam guard: checking this form…', 'digimail-smtp' ),
+				'ok'       => __( 'Protected by the DigiMail spam guard. Only admins see this note.', 'digimail-smtp' ),
+				/* translators: %s: address of the token route. */
+				'failed'   => sprintf( __( 'DigiMail spam guard could not get its token, so real visitors may be refused. Check that no cache or security plugin blocks %s.', 'digimail-smtp' ), rest_url( Rest::NS . '/guard' ) ),
+				'none'     => __( 'This form is not protected by the DigiMail spam guard (its form plugin is not supported yet). Only admins see this note.', 'digimail-smtp' ),
+			);
+		}
 		wp_enqueue_script( 'digimail-smtp-guard', plugins_url( 'assets/guard.js', DIGIMAIL_SMTP_FILE ), array(), DIGIMAIL_SMTP_VERSION, array( 'in_footer' => true ) );
-		wp_add_inline_script( 'digimail-smtp-guard', 'window.digimailSmtpGuard=' . wp_json_encode( array( 'url' => rest_url( Rest::NS . '/guard' ) ) ) . ';', 'before' );
+		wp_add_inline_script( 'digimail-smtp-guard', 'window.digimailSmtpGuard=' . wp_json_encode( $cfg ) . ';', 'before' );
+	}
+
+	/**
+	 * This site's own name for the trap field, so a bot written against the
+	 * plugin cannot simply leave a known field empty. It looks like a field a
+	 * bot wants to fill, and starts with "_" so form plugins do not store it.
+	 *
+	 * @return string
+	 */
+	public static function trap_name() {
+		$h     = hash_hmac( 'sha256', 'trap-field', self::secret() );
+		$words = array( 'website', 'url', 'homepage', 'web_address', 'site_link', 'company_url' );
+		return '_' . $words[ hexdec( substr( $h, 0, 2 ) ) % count( $words ) ] . '_' . substr( $h, 2, 4 );
 	}
 
 	// ---------- token ----------
@@ -246,6 +298,21 @@ final class Guard {
 		return '';
 	}
 
+	/**
+	 * The trap field: this site's name, or the fixed names used before 2.9.0
+	 * (pages cached with the old script).
+	 *
+	 * @param array $post Posted data.
+	 * @return string
+	 */
+	private static function trap( array $post ) {
+		$name = self::trap_name();
+		if ( isset( $post[ $name ] ) && is_scalar( $post[ $name ] ) ) {
+			return sanitize_text_field( wp_unslash( (string) $post[ $name ] ) );
+		}
+		return self::field( $post, 'url' );
+	}
+
 	// ---------- scoring ----------
 
 	/**
@@ -280,7 +347,7 @@ final class Guard {
 		// Only the four fields added by guard.js are read here, each sanitized.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- public forms; the form plugin checks its own nonce.
 		$post  = isset( $opts['post'] ) && is_array( $opts['post'] ) ? $opts['post'] : $_POST;
-		$hp    = trim( self::field( $post, 'url' ) );
+		$hp    = trim( self::trap( $post ) );
 		$js    = '' !== self::field( $post, 'js' );
 		$token = self::field( $post, 't' );
 		$moves = absint( self::field( $post, 'i' ) );
@@ -345,6 +412,11 @@ final class Guard {
 		} elseif ( $n['ten'] >= 5 ) {
 			$add( 60, 'too_many' );
 		}
+		if ( self::tor( $ip ) ) {
+			// Tor gives a bot a new IP for each submission, so the limits above
+			// never trip. Real visitors of these sites almost never use it.
+			$add( 60, 'tor' );
+		}
 
 		if ( $opts['content'] && ! $allowed ) {
 			self::content( $p, $add );
@@ -353,6 +425,18 @@ final class Guard {
 			}
 			if ( '' !== $p['email'] && self::disposable( $p['email'] ) ) {
 				$add( 60, 'disposable_email' );
+			}
+			$dots = '' !== $p['email'] ? self::dotted( $p['email'] ) : 0;
+			if ( 2 === $dots ) {
+				$add( 60, 'dotted_gmail' );
+			} elseif ( 1 === $dots ) {
+				$add( 30, 'dotted_gmail' );
+			}
+			$spellings = '' !== $p['email'] ? self::spellings( $p['email'] ) : 0;
+			if ( $spellings >= 3 ) {
+				$add( 100, 'gmail_variants' );
+			} elseif ( 2 === $spellings ) {
+				$add( 40, 'gmail_variants' );
 			}
 			if ( function_exists( 'wp_check_comment_disallowed_list' ) && '' !== trim( (string) get_option( 'disallowed_keys' ) )
 				&& wp_check_comment_disallowed_list( $p['name'], $p['email'], '', $p['text'] . ' ' . $p['company'], $ip, self::agent() ) ) {
@@ -486,6 +570,131 @@ final class Guard {
 		 */
 		$list = apply_filters( 'digimail_smtp_disposable_domains', $list );
 		return in_array( $domain, $list, true );
+	}
+
+	/**
+	 * The mailbox a Gmail address really goes to: Gmail ignores dots and
+	 * anything after "+". Empty for other providers, where dots matter.
+	 *
+	 * @param string $email Email.
+	 * @return string
+	 */
+	public static function gmail_base( $email ) {
+		$email = strtolower( trim( (string) $email ) );
+		$at    = strrpos( $email, '@' );
+		if ( false === $at ) {
+			return '';
+		}
+		$domain = substr( $email, $at + 1 );
+		if ( 'gmail.com' !== $domain && 'googlemail.com' !== $domain ) {
+			return '';
+		}
+		$local = explode( '+', substr( $email, 0, $at ) );
+		$local = str_replace( '.', '', $local[0] );
+		return '' === $local ? '' : $local . '@gmail.com';
+	}
+
+	/**
+	 * Gmail address with dots sprinkled in, such as bi.f.ewoy.oxu.s00.8@gmail.com:
+	 * bots do this so one mailbox looks like a new person on every form.
+	 *
+	 * @param string $email Email.
+	 * @return int 2: bot pattern (3+ dots with a one-letter piece, or 5+ dots);
+	 *             1: 3 or 4 dots (also real names like nguyen.thi.thu.ha); 0: no.
+	 */
+	public static function dotted( $email ) {
+		if ( '' === self::gmail_base( $email ) ) {
+			return 0;
+		}
+		$email = strtolower( trim( (string) $email ) );
+		$local = explode( '+', substr( $email, 0, (int) strrpos( $email, '@' ) ) );
+		$parts = explode( '.', $local[0] );
+		$dots  = count( $parts ) - 1;
+		if ( $dots < 3 ) {
+			return 0;
+		}
+		$single = (bool) array_filter(
+			$parts,
+			static function ( $x ) {
+				return 1 === strlen( $x );
+			}
+		);
+		return ( $dots >= 5 || $single ) ? 2 : 1;
+	}
+
+	/**
+	 * How many different spellings of one Gmail mailbox were sent in the last
+	 * day, this one included. People type their address the same way each
+	 * time; bots change the dots on every try.
+	 *
+	 * @param string $email Email.
+	 * @return int 0 for addresses that are not Gmail.
+	 */
+	private static function spellings( $email ) {
+		$base = self::gmail_base( $email );
+		if ( '' === $base ) {
+			return 0;
+		}
+		$key   = 'digimail_smtp_gv_' . md5( $base . self::secret() );
+		$seen  = get_transient( $key );
+		$seen  = is_array( $seen ) ? $seen : array();
+		$spell = md5( strtolower( trim( $email ) ) );
+		$seen[ $spell ] = 1;
+		set_transient( $key, array_slice( $seen, -10, null, true ), DAY_IN_SECONDS );
+		return count( $seen );
+	}
+
+	/**
+	 * Whether the visitor came through a Tor exit node. The list comes from
+	 * DigiMail (which takes it from the Tor Project) twice a day, only while
+	 * the site is connected.
+	 *
+	 * @param string $ip IP.
+	 * @return bool
+	 */
+	public static function tor( $ip ) {
+		if ( '' === $ip ) {
+			return false;
+		}
+		$t = get_option( self::TOR, array() );
+		$t = is_array( $t ) ? $t : array();
+		if ( ( empty( $t['at'] ) || (int) $t['at'] < time() - 36 * HOUR_IN_SECONDS ) && Options::connected() && ! wp_next_scheduled( self::TOR_CRON ) ) {
+			wp_schedule_single_event( time() + 30, self::TOR_CRON );
+		}
+		return ! empty( $t['ips'] ) && is_array( $t['ips'] ) && isset( $t['ips'][ $ip ] );
+	}
+
+	/**
+	 * Downloads the Tor exit list from DigiMail.
+	 *
+	 * @return bool Whether a list was saved.
+	 */
+	public static function refresh_tor() {
+		if ( ! Options::connected() ) {
+			return false;
+		}
+		$r = Api::get( '/v1/wp/tor-exits' );
+		if ( empty( $r['ok'] ) || empty( $r['data']['ips'] ) || ! is_array( $r['data']['ips'] ) ) {
+			return false;
+		}
+		$ips = array();
+		foreach ( $r['data']['ips'] as $ip ) {
+			if ( is_string( $ip ) && filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+				$ips[ $ip ] = 1;
+			}
+		}
+		if ( count( $ips ) < 100 ) {
+			return false;
+		}
+		update_option(
+			self::TOR,
+			array(
+				'at'  => time(),
+				'ips' => $ips,
+			),
+			false
+		);
+		return true;
 	}
 
 	/**
@@ -638,7 +847,8 @@ final class Guard {
 			return false;
 		}
 		$key  = 'digimail_smtp_gm_' . md5( $norm );
-		$ips  = (array) get_transient( $key );
+		$ips  = get_transient( $key );
+		$ips  = is_array( $ips ) ? $ips : array();
 		$hash = md5( $ip );
 		$ips[ $hash ] = 1;
 		set_transient( $key, array_slice( $ips, -20, null, true ), HOUR_IN_SECONDS );
@@ -820,8 +1030,9 @@ final class Guard {
 			$allow[] = strtolower( $found['email'] );
 			update_option( self::ALLOW, array_slice( array_values( array_unique( $allow ) ), -500 ), false );
 			$c = Options::get( 'capture' );
-			// Signups from DigiMail forms always go to DigiMail.
-			if ( ( ! empty( $c['enabled'] ) || 'digimail' === $found['source'] ) && Options::connected() ) {
+			// Signups from DigiMail forms always go to DigiMail; account and
+			// comment forms never do.
+			if ( ( ! empty( $c['enabled'] ) || 'digimail' === $found['source'] ) && ! in_array( $found['source'], self::CORE, true ) && Options::connected() ) {
 				Contacts::add(
 					$found['email'],
 					array(
@@ -1184,5 +1395,151 @@ final class Guard {
 	public static function hard_only( $v ) {
 		$v['spam'] = (bool) array_intersect( $v['reasons'], self::HARD ) && $v['score'] >= self::THRESHOLD;
 		return $v;
+	}
+
+	// ---------- WordPress account and comment forms ----------
+
+	/**
+	 * Whether this request was already checked (a WooCommerce checkout that
+	 * also creates an account runs both hooks).
+	 *
+	 * @return bool
+	 */
+	private static function checked() {
+		return null !== self::$verdict;
+	}
+
+	/**
+	 * WordPress registration (wp-login.php?action=register).
+	 *
+	 * @param \WP_Error $errors Errors.
+	 * @param string    $login  Username.
+	 * @param string    $email  Email.
+	 * @return \WP_Error
+	 */
+	public static function register( $errors, $login = '', $email = '' ) {
+		return self::account( 'wp-register', $errors, $login, $email );
+	}
+
+	/**
+	 * WooCommerce "My account" registration.
+	 *
+	 * @param \WP_Error $errors Errors.
+	 * @param string    $login  Username.
+	 * @param string    $email  Email.
+	 * @return \WP_Error
+	 */
+	public static function woo_register( $errors, $login = '', $email = '' ) {
+		return self::account( 'woo-register', $errors, $login, $email );
+	}
+
+	/**
+	 * Checks a new account.
+	 *
+	 * @param string    $source Source slug.
+	 * @param \WP_Error $errors Errors.
+	 * @param string    $login  Username.
+	 * @param string    $email  Email.
+	 * @return \WP_Error
+	 */
+	private static function account( $source, $errors, $login, $email ) {
+		if ( ! is_object( $errors ) || ! method_exists( $errors, 'add' ) || ( method_exists( $errors, 'has_errors' ) && $errors->has_errors() ) || self::checked() || is_user_logged_in() ) {
+			return $errors;
+		}
+		$v = self::check(
+			$source,
+			__( 'Registration', 'digimail-smtp' ),
+			array(
+				array(
+					'key'   => 'email',
+					'type'  => 'email',
+					'value' => (string) $email,
+				),
+				array(
+					'key'   => 'name',
+					'type'  => 'text',
+					'value' => (string) $login,
+				),
+			)
+		);
+		if ( $v['spam'] ) {
+			$errors->add( 'digimail_spam', self::message() );
+		}
+		return $errors;
+	}
+
+	/**
+	 * Lost password form: bots use it to make the site email real users.
+	 *
+	 * @param \WP_Error      $errors    Errors.
+	 * @param \WP_User|false $user_data The account, if found.
+	 */
+	public static function lostpassword( $errors, $user_data = false ) {
+		// Admins sending a reset link from the Users screen are logged in.
+		if ( ! is_object( $errors ) || ! method_exists( $errors, 'add' ) || ( method_exists( $errors, 'has_errors' ) && $errors->has_errors() ) || self::checked() || is_user_logged_in() ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- core form without a nonce; the value is only scored.
+		$typed = isset( $_POST['user_login'] ) && is_string( $_POST['user_login'] ) ? sanitize_text_field( wp_unslash( $_POST['user_login'] ) ) : '';
+		if ( '' === $typed && is_object( $user_data ) && isset( $user_data->user_email ) ) {
+			$typed = (string) $user_data->user_email;
+		}
+		$is_email = false !== strpos( $typed, '@' );
+		$v        = self::check(
+			'wp-lostpassword',
+			__( 'Lost password', 'digimail-smtp' ),
+			array(
+				array(
+					'key'   => $is_email ? 'email' : 'name',
+					'type'  => $is_email ? 'email' : 'text',
+					'value' => $typed,
+				),
+			)
+		);
+		if ( $v['spam'] ) {
+			$errors->add( 'digimail_spam', self::message() );
+		}
+	}
+
+	/**
+	 * Comments sent with the theme's comment form: spam goes to the Spam
+	 * folder, so no moderation email goes out.
+	 *
+	 * @param int|string|\WP_Error $approved    Approval status.
+	 * @param array                $commentdata Comment.
+	 * @return int|string|\WP_Error
+	 */
+	public static function comment( $approved, $commentdata = array() ) {
+		global $pagenow;
+		if ( 'wp-comments-post.php' !== $pagenow || is_user_logged_in() || is_wp_error( $approved ) || in_array( $approved, array( 'spam', 'trash' ), true ) || self::checked() ) {
+			return $approved;
+		}
+		$c    = is_array( $commentdata ) ? $commentdata : array();
+		$type = isset( $c['comment_type'] ) ? (string) $c['comment_type'] : '';
+		if ( '' !== $type && 'comment' !== $type ) {
+			return $approved;
+		}
+		$v = self::check(
+			'wp-comments',
+			__( 'Comments', 'digimail-smtp' ),
+			array(
+				array(
+					'key'   => 'name',
+					'type'  => 'text',
+					'value' => isset( $c['comment_author'] ) ? $c['comment_author'] : '',
+				),
+				array(
+					'key'   => 'email',
+					'type'  => 'email',
+					'value' => isset( $c['comment_author_email'] ) ? $c['comment_author_email'] : '',
+				),
+				array(
+					'key'   => 'comment',
+					'type'  => 'textarea',
+					'value' => isset( $c['comment_content'] ) ? $c['comment_content'] : '',
+				),
+			)
+		);
+		return $v['spam'] ? 'spam' : $approved;
 	}
 }

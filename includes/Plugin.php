@@ -74,6 +74,7 @@ final class Plugin {
 		wp_clear_scheduled_hook( self::CRON_HEARTBEAT );
 		wp_clear_scheduled_hook( self::CRON_QUEUE );
 		wp_clear_scheduled_hook( Contacts::CRON );
+		wp_clear_scheduled_hook( Guard::TOR_CRON );
 	}
 
 	/**

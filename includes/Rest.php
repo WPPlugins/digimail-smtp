@@ -452,6 +452,8 @@ final class Rest {
 			$out['guard'] = array(
 				'enabled' => ! empty( $in['guard']['enabled'] ),
 				'akismet' => ! empty( $in['guard']['akismet'] ),
+				'core'    => ! empty( $in['guard']['core'] ),
+				'badge'   => ! empty( $in['guard']['badge'] ),
 			);
 		}
 		if ( isset( $in['controls'] ) && is_array( $in['controls'] ) ) {

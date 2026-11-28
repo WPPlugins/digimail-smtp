@@ -176,6 +176,9 @@ final class Connect {
 		if ( ! Options::connected() ) {
 			return;
 		}
+		if ( Guard::enabled() ) {
+			Guard::refresh_tor();
+		}
 		global $wp_version;
 		$s = Options::all();
 		// What the service needs: the plugin version (update notices), mail

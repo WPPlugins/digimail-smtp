@@ -17,6 +17,14 @@ export function GuardCard( { state, s, setS }: { state: State; s: S; setS: ( s: 
 				<Toggle checked={ g.enabled } onChange={ ( v ) => set( { enabled: v } ) } label={ __( 'Stop bots before the form sends any email', 'digimail-smtp' ) }
 					hint={ __( 'Invisible to visitors: no puzzle, nothing to click. Bot submissions are refused, so no notification or auto-reply goes out and nothing reaches your contact list. Works with Contact Form 7, WPForms, Elementor Pro, Fluent Forms, Gravity Forms, Ninja Forms, Formidable, Bricks and WooCommerce checkout.', 'digimail-smtp' ) } />
 				{ g.enabled && (
+					<Toggle checked={ g.core } onChange={ ( v ) => set( { core: v } ) } label={ __( 'Also protect WordPress registration, lost password and comment forms', 'digimail-smtp' ) }
+						hint={ __( 'Bots use these forms to make your site email addresses they type in. Includes WooCommerce account registration. Logged-in users are never checked; spam comments go to the Spam folder.', 'digimail-smtp' ) } />
+				) }
+				{ g.enabled && (
+					<Toggle checked={ g.badge } onChange={ ( v ) => set( { badge: v } ) } label={ __( 'Show admins a note under each form', 'digimail-smtp' ) }
+						hint={ __( 'When you are logged in as an admin, each form on your site shows whether the spam guard protects it. Visitors never see it.', 'digimail-smtp' ) } />
+				) }
+				{ g.enabled && (
 					<Toggle checked={ g.akismet && sum.akismet } disabled={ ! sum.akismet } onChange={ ( v ) => set( { akismet: v } ) } label={ __( 'Also ask Akismet', 'digimail-smtp' ) }
 						hint={ sum.akismet
 							? __( 'Off by default. When on, only submissions that already look doubtful are sent to Akismet (name, email, message, IP address and browser) for a second opinion.', 'digimail-smtp' )
